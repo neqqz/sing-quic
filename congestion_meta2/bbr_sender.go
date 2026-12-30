@@ -322,9 +322,19 @@ func NewBbrSenderWithProfile(
 	initialMaxDatagramSize congestion.ByteCount,
 	profile Profile,
 ) *bbrSender {
+	return NewBbrSenderWithInitialWindow(initialMaxDatagramSize, profile, 0)
+}
+
+// NewBbrSenderWithInitialWindow sets the initial congestion window in packets.
+// Zero preserves the default. Other values are bounded by the controller limits.
+func NewBbrSenderWithInitialWindow(initialMaxDatagramSize congestion.ByteCount, profile Profile, packets int) *bbrSender {
+	if packets == 0 {
+		packets = initialCongestionWindowPackets
+	}
+	packets = min(max(packets, minCongestionWindowPackets), int(congestion.MaxCongestionWindowPackets))
 	return newBbrSender(
 		initialMaxDatagramSize,
-		initialCongestionWindowPackets*initialMaxDatagramSize,
+		congestion.ByteCount(packets)*initialMaxDatagramSize,
 		congestion.MaxCongestionWindowPackets*initialMaxDatagramSize,
 		profile,
 	)

@@ -68,11 +68,21 @@ func NewCubicSender(
 	initialMaxDatagramSize congestion.ByteCount,
 	reno bool,
 ) *cubicSender {
+	return NewCubicSenderWithInitialWindow(clock, initialMaxDatagramSize, reno, 0)
+}
+
+// NewCubicSenderWithInitialWindow sets the initial congestion window in packets.
+// Zero preserves the default. Other values are bounded by the controller limits.
+func NewCubicSenderWithInitialWindow(clock Clock, initialMaxDatagramSize congestion.ByteCount, reno bool, packets int) *cubicSender {
+	if packets == 0 {
+		packets = initialCongestionWindow
+	}
+	packets = min(max(packets, minCongestionWindowPackets), int(MaxCongestionWindowPackets))
 	return newCubicSender(
 		clock,
 		reno,
 		initialMaxDatagramSize,
-		initialCongestionWindow*initialMaxDatagramSize,
+		congestion.ByteCount(packets)*initialMaxDatagramSize,
 		MaxCongestionWindowPackets*initialMaxDatagramSize,
 	)
 }
